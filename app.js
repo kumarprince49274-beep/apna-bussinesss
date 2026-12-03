@@ -15,7 +15,7 @@ const state = {
   sidebarOpen: window.innerWidth > 800, 
   threads: [], threadId: null, threadsCompany: null, threadSearch: '', 
   aiSection: 'home', navOpen: null, navActive: 'Business Overview', navFilter: '', contactKind: '', stockLow: false,
-  lang: (() => { try { return localStorage.getItem('apna_lang') || 'hi'; } catch { return 'hi'; } })(), 
+  lang: (() => { try { return localStorage.getItem('apna_lang') || 'en'; } catch { return 'en'; } })(), 
   theme: (() => { try { return localStorage.getItem('apna_theme') || 'dark'; } catch { return 'dark'; } })() 
 };
 // --- Side-by-side AI panel: ERP ke saath chat ek iframe mein khulti hai ---
@@ -1854,7 +1854,7 @@ function topBy(invs,kind,n){
   return [...m].map(([label,value])=>({label,value})).sort((a,b)=>b.value-a.value).slice(0,n);
 }
 function invoiceRows(list){
-  if(!list.length) return '<div class="empty">'+m_('noBills')+'</div>';
+  if(!list.length) return '<div class="empty">'+chT('noBills')+'</div>';
   return `<div class="table-wrap"><table class="table"><thead><tr><th>Bill</th><th>Type</th><th>Date</th><th>Party</th><th>Total</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.number)}</td><td>${esc(r.kind)}</td><td>${esc(r.date)}</td><td>${esc(r.contact_name||'')}</td><td>${money(r.total_paise)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -1876,16 +1876,16 @@ async function dashPage(view){
     const stockItems=stockTop.slice(0,4).map(x=>({label:x.name,value:x.stock_value_paise}));
     const rest=stockTop.slice(4).reduce((s,x)=>s+x.stock_value_paise,0); if(rest>0)stockItems.push({label:'Others',value:rest,color:CH.grey});
     html=hello+empty+`<div class="kpi-grid">${kpi('💵',HL('कुल बिक्री','Total Sales'),money(d.sales_paise),CH.teal)}${kpi('🛒',HL('कुल खरीद','Total Purchases'),money(d.purchases_paise),CH.blue)}${kpi('📈',HL('शुद्ध मुनाफ़ा','Net Profit'),money(d.net_profit_paise),d.net_profit_paise<0?CH.red:CH.green)}${kpi('💰',HL('नकद','Cash'),money(d.cash_paise),CH.orange)}${kpi('🏦',HL('बैंक','Bank'),money(d.bank_paise),CH.purple)}${kpi('📥',HL('लेना बाकी','Receivables'),money(d.receivables_paise),CH.teal)}${kpi('📤',HL('देना बाकी','Payables'),money(d.payables_paise),CH.red)}${kpi('📦',HL('इन्वेंटरी','Inventory'),money(d.stock_value_paise),CH.blue,d.low_stock_count?`${d.low_stock_count} low stock`:'')}</div>`
-    +`<div class="chart-grid">${chartCard('Sales Trend','last 6 months',chLine(labels,sale))}${chartCard('Sales vs Purchases','last 6 months',chBars(labels,[{name:'Sales',color:CH.teal,values:sale},{name:'Purchases',color:CH.blue,values:buy}]))}${chartCard('Receivables vs Payables','current dues',chDonut([{label:'Receivable from customers',value:d.receivables_paise,color:CH.teal},{label:'Payable to suppliers',value:d.payables_paise,color:CH.red}],'Net',chShort(d.receivables_paise-d.payables_paise)))}${chartCard('Top 5 Customers','by sales',chHBars(topCust))}${chartCard('Stock Value','by product',chDonut(stockItems,'Stock',chShort(d.stock_value_paise)))}${chartCard('Latest Bills','',invoiceRows(d.latest_invoices||[]))}</div>`;
+    +`<div class="chart-grid">${chartCard(chT('salesTrend'),chT('last6'),chLine(labels,sale))}${chartCard(chT('salesVsPur'),chT('last6'),chBars(labels,[{name:'Sales',color:CH.teal,values:sale},{name:'Purchases',color:CH.blue,values:buy}]))}${chartCard(chT('recVsPay'),chT('curDues'),chDonut([{label:'Receivable from customers',value:d.receivables_paise,color:CH.teal},{label:'Payable to suppliers',value:d.payables_paise,color:CH.red}],'Net',chShort(d.receivables_paise-d.payables_paise)))}${chartCard(chT('top5'),chT('bySales'),chHBars(topCust))}${chartCard(chT('stockValue'),chT('byProduct'),chDonut(stockItems,'Stock',chShort(d.stock_value_paise)))}${chartCard(chT('latestBills'),'',invoiceRows(d.latest_invoices||[]))}</div>`;
   }else if(view==='sales'){
     const tot=saleInv.reduce((s,i)=>s+Number(i.total_paise||0),0), out=saleInv.reduce((s,i)=>s+Math.max(Number(i.outstanding_paise||0),0),0);
     html=hello+empty+`<div class="kpi-grid">${kpi('💵','Total Sales (with GST)',money(tot),CH.teal)}${kpi('🧾','Sale Bills',String(saleInv.length),CH.blue)}${kpi('📊','Average Bill',money(saleInv.length?Math.round(tot/saleInv.length):0),CH.orange)}${kpi('📥','Receivables',money(out),CH.red)}</div>`
-    +`<div class="chart-grid">${chartCard('Sales Trend','last 6 months',chLine(labels,sale))}${chartCard('Top 5 Customers','by sales',chHBars(topCust))}${chartCard('Latest Sale Bills','',invoiceRows(saleInv.slice(0,8)),true)}</div>`;
+    +`<div class="chart-grid">${chartCard(chT('salesTrend'),chT('last6'),chLine(labels,sale))}${chartCard(chT('top5'),chT('bySales'),chHBars(topCust))}${chartCard(chT('latestSaleBills'),'',invoiceRows(saleInv.slice(0,8)),true)}</div>`;
   }else{
     const rev=pl.rows.filter(r=>r.type==='REVENUE').map(r=>({label:r.name,value:r.amount_paise}));
     const exp=pl.rows.filter(r=>r.type==='EXPENSE').map(r=>({label:r.name,value:r.amount_paise}));
     html=hello+empty+`<div class="kpi-grid">${kpi('💵','Revenue',money(pl.revenue_paise),CH.teal)}${kpi('📈','Gross Profit',money(pl.gross_profit_paise),CH.green)}${kpi('💸','Expenses',money(pl.expenses_paise),CH.red)}${kpi('🏆','Net Profit',money(pl.net_profit_paise),pl.net_profit_paise<0?CH.red:CH.green)}</div>`
-    +`<div class="chart-grid">${chartCard('Revenue by account','',chHBars(rev,CH.teal))}${chartCard('Expenses by account','',chHBars(exp,CH.red))}${chartCard('Sales vs Purchases','last 6 months',chBars(labels,[{name:'Sales',color:CH.teal,values:sale},{name:'Purchases',color:CH.blue,values:buy}]),true)}</div>`;
+    +`<div class="chart-grid">${chartCard(chT('revByAcc'),'',chHBars(rev,CH.teal))}${chartCard(chT('expByAcc'),'',chHBars(exp,CH.red))}${chartCard(chT('salesVsPur'),chT('last6'),chBars(labels,[{name:'Sales',color:CH.teal,values:sale},{name:'Purchases',color:CH.blue,values:buy}]),true)}</div>`;
   }
   $('content').innerHTML=html;
   $('d-sale').onclick=()=>invoiceForm('SALE');
